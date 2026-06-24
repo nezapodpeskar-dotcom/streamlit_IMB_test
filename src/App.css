@@ -226,10 +226,19 @@ header p {
 }
 
 .weather-result .temp {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   font-size: 2.75rem;
   font-weight: 800;
   color: #2d3748;
   line-height: 1;
+}
+
+.weather-emoji {
+  font-size: 2rem;
+  line-height: 1;
+  flex-shrink: 0;
 }
 
 .weather-result .temp span {

@@ -135,6 +135,7 @@ function WeatherSection() {
         <div className="weather-result">
           <h3>{data.city}, {data.country}</h3>
           <p className="temp">
+            <span className="weather-emoji">{weatherEmoji(data.description)}</span>
             {data.temp_c}°C <span>/ {data.temp_f}°F</span>
           </p>
           <p className="desc">{data.description}</p>
@@ -143,6 +144,20 @@ function WeatherSection() {
       )}
     </section>
   )
+}
+
+function weatherEmoji(description) {
+  const d = description.toLowerCase()
+  if (d.includes('thunderstorm'))                          return '⛈'
+  if (d.includes('snow') || d.includes('sleet'))          return '❄️'
+  if (d.includes('shower') || d.includes('drizzle'))      return '🌦'
+  if (d.includes('rain'))                                  return '🌧'
+  if (d.includes('fog') || d.includes('mist') || d.includes('haze') || d.includes('rime')) return '🌫'
+  if (d.includes('overcast'))                              return '☁️'
+  if (d.includes('partly cloudy') || d.includes('scattered')) return '⛅'
+  if (d.includes('mainly clear') || d.includes('few clouds')) return '🌤'
+  if (d.includes('clear'))                                 return '☀️'
+  return '🌡️'
 }
 
 function rnd() {
