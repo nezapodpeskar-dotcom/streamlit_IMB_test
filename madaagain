@@ -1,0 +1,158 @@
+# MadaAgain — Instructions for Claude
+
+## What this project is
+Demo app (React + Python) showing the same two features — dice rolling and weather lookup —
+deployed across three platforms: Vercel, Streamlit Cloud, and a VPS with Nginx.
+
+## Weather API
+Provider : OpenWeatherMap — https://openweathermap.org/api
+Free tier : 1 000 calls/day, no credit card required
+Endpoint  : GET https://api.openweathermap.org/data/2.5/weather?q={city}&appid={key}&units=metric
+Key env var: OPENWEATHER_API_KEY
+
+How to get a key (step by step):
+  1. Go to https://openweathermap.org and click "Sign Up"
+  2. Fill in username, email, password — no credit card needed
+  3. Confirm your email
+  4. Go to https://home.openweathermap.org/api_keys
+  5. Copy the "Default" key (or create a new one)
+  6. Paste it into .env as: OPENWEATHER_API_KEY=your_key_here
+  7. Wait up to 10 minutes for the key to activate on first use
+
+## Project layout
+madaagain/
+├── src/                    React/Vite frontend
+│   ├── main.jsx            Entry point
+│   ├── App.jsx             Dice + Weather components
+│   └── App.css             All styles
+├── api/
+│   ├── weather.py          Vercel serverless function (stdlib only)
+│   └── requirements.txt    Empty — no external deps for Vercel
+├── backend/
+│   ├── main.py             FastAPI server for local dev and VPS
+│   └── requirements.txt    fastapi, uvicorn, httpx, python-dotenv
+├── nginx/
+│   └── madaagain.conf      Nginx reverse-proxy config for VPS
+├── streamlit_app.py        Streamlit all-in-one version
+├── index.html              Vite HTML entry
+├── package.json            Node project (React + Vite)
+├── vite.config.js          Dev proxy: /api → localhost:8000
+├── vercel.json             Vercel build + SPA rewrite config
+├── requirements.txt        Root Python deps (used by Streamlit Cloud)
+├── .env.example            API key template
+└── .gitignore
+
+## Local development (React + FastAPI)
+  Terminal 1 — frontend:
+    npm install
+    npm run dev              # http://localhost:5173
+
+  Terminal 2 — backend:
+    cd backend
+    python -m venv .venv && source .venv/bin/activate
+    pip install -r requirements.txt
+    cp ../.env.example ../.env   # then fill in your key
+    uvicorn main:app --reload    # http://localhost:8000
+
+  Vite proxies every /api/* request to :8000 automatically.
+
+## Local development (Streamlit only)
+    python -m venv .venv && source .venv/bin/activate
+    pip install streamlit requests python-dotenv
+    cp .env.example .env    # fill in your key
+    streamlit run streamlit_app.py
+
+## Deployment: Vercel
+  Requirements: GitHub account + Vercel account (both free)
+
+  Step by step:
+    1.  git init && git add . && git commit -m "init"
+    2.  Create a new repo on GitHub (github.com/new), push:
+          git remote add origin https://github.com/YOUR_USER/madaagain.git
+          git push -u origin main
+    3.  Go to https://vercel.com → "Add New Project" → import the GitHub repo
+    4.  Framework preset: Vite  |  Build command: npm run build  |  Output: dist
+    5.  In "Environment Variables" add: OPENWEATHER_API_KEY = your_key
+    6.  Click Deploy
+    7.  Future pushes to main auto-deploy
+
+  Python files in api/ are auto-detected as serverless functions.
+  The SPA rewrite in vercel.json ensures React routes work.
+
+## Deployment: Streamlit Cloud
+  Requirements: GitHub account + Streamlit account (both free)
+
+  Step by step:
+    1.  Make sure the repo is on GitHub (see Vercel step 1-2 above)
+    2.  Go to https://share.streamlit.io → "New app"
+    3.  Select your GitHub repo, branch: main, main file: streamlit_app.py
+    4.  Click "Advanced settings" → "Secrets" and add:
+          OPENWEATHER_API_KEY = "your_key_here"
+        (Streamlit secrets are injected as environment variables)
+    5.  Click Deploy
+    Note: Streamlit Cloud reads requirements.txt from the repo root.
+          The root requirements.txt already lists requests and python-dotenv.
+
+## Deployment: VPS with Nginx
+  Assumptions: Ubuntu/Debian VPS, you have SSH access and sudo rights
+
+  Step by step:
+    1.  On your local machine, build the frontend:
+          npm run build          # produces dist/
+
+    2.  On the VPS, install deps:
+          sudo apt update && sudo apt install nginx python3 python3-pip python3-venv
+
+    3.  Copy the React build:
+          scp -r dist/ user@your-vps:/var/www/madaagain/
+
+    4.  Copy the backend:
+          scp -r backend/ user@your-vps:~/madaagain-backend/
+
+    5.  On the VPS, set up the FastAPI service:
+          cd ~/madaagain-backend
+          python3 -m venv .venv && source .venv/bin/activate
+          pip install -r requirements.txt
+          echo "OPENWEATHER_API_KEY=your_key" >> .env
+
+    6.  Create a systemd service at /etc/systemd/system/madaagain.service:
+          [Unit]
+          Description=MadaAgain FastAPI backend
+          After=network.target
+
+          [Service]
+          User=YOUR_UNIX_USER
+          WorkingDirectory=/home/YOUR_UNIX_USER/madaagain-backend
+          EnvironmentFile=/home/YOUR_UNIX_USER/madaagain-backend/.env
+          ExecStart=/home/YOUR_UNIX_USER/madaagain-backend/.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000
+          Restart=always
+
+          [Install]
+          WantedBy=multi-user.target
+
+    7.  Enable and start:
+          sudo systemctl daemon-reload
+          sudo systemctl enable --now madaagain
+
+    8.  Configure Nginx:
+          sudo cp nginx/madaagain.conf /etc/nginx/sites-available/madaagain
+          sudo ln -s /etc/nginx/sites-available/madaagain /etc/nginx/sites-enabled/
+          sudo nginx -t && sudo systemctl reload nginx
+
+    9.  (Optional) Add HTTPS with Certbot:
+          sudo apt install certbot python3-certbot-nginx
+          sudo certbot --nginx -d your-domain.com
+
+## Key design decisions
+- API key never touches the frontend — all weather calls go through the backend
+- api/weather.py uses only Python stdlib (urllib, json, os) — zero Vercel deps
+- FastAPI backend uses httpx (async) for VPS/local; Streamlit uses requests (sync)
+- Vite proxy mirrors Vercel/Nginx routing — one frontend codebase for all targets
+- Streamlit version is an independent reimplementation (no React), same features
+- Dice animation: rapid random-value intervals for 1.4 s, then settle on the result
+
+## GitHub — why it's needed for Vercel and Streamlit
+Both Vercel and Streamlit Cloud pull your code from GitHub (or GitLab/Bitbucket).
+They watch the repo and redeploy automatically on every push to main.
+Neither accepts zip uploads in their free tiers.
+A private GitHub repo works fine for both.
