@@ -46,7 +46,7 @@ header p {
   font-size: 1.15rem;
   font-weight: 700;
   color: #2d3748;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.75rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -55,7 +55,7 @@ header p {
 .btn {
   display: inline-block;
   padding: 0.55rem 1.6rem;
-  background: #4299e1;
+  background: #ff69b4;
   color: #fff;
   border: none;
   border-radius: 0.6rem;
@@ -67,7 +67,7 @@ header p {
 }
 
 .btn:hover:not(:disabled) {
-  background: #3182ce;
+  background: #ff1493;
   transform: translateY(-1px);
 }
 
@@ -76,27 +76,61 @@ header p {
 }
 
 .btn:disabled {
-  background: #a0aec0;
+  background: #f0a8cc;
   cursor: not-allowed;
 }
 
-/* ── Dice ── */
+/* ── 3D Dice ── */
 .dice-row {
   display: flex;
-  gap: 2rem;
+  gap: 3rem;
   justify-content: center;
-  margin-bottom: 1.5rem;
+  align-items: center;
+  height: 130px;
+  margin-bottom: 1.75rem;
 }
 
-.die {
+.die-scene {
   width: 100px;
   height: 100px;
-  background: #fff;
-  border: 2px solid #e2e8f0;
-  border-radius: 1rem;
+  perspective: 600px;
+}
+
+.die-cube {
+  width: 100px;
+  height: 100px;
+  position: relative;
+  transform-style: preserve-3d;
+  /* default: show face 1 */
+  transform: rotateX(0deg) rotateY(0deg);
+  transition: transform 0.55s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.die-cube.rolling {
+  animation: tumble 0.38s linear infinite;
+  transition: none;
+}
+
+@keyframes tumble {
+  0%   { transform: rotateX(0deg)   rotateY(0deg)   rotateZ(0deg);   }
+  20%  { transform: rotateX(72deg)  rotateY(144deg) rotateZ(100deg); }
+  40%  { transform: rotateX(144deg) rotateY(288deg) rotateZ(200deg); }
+  60%  { transform: rotateX(216deg) rotateY(72deg)  rotateZ(50deg);  }
+  80%  { transform: rotateX(288deg) rotateY(216deg) rotateZ(150deg); }
+  100% { transform: rotateX(360deg) rotateY(360deg) rotateZ(0deg);   }
+}
+
+/* Each face is an absolute 100×100 square, rotated/translated to form the cube */
+.face {
+  position: absolute;
+  width: 100px;
+  height: 100px;
+  background: linear-gradient(145deg, #ffd6eb 0%, #ff85c2 50%, #ff3da5 100%);
+  border: 2px solid #d6006e;
+  border-radius: 14px;
   box-shadow:
-    0 6px 16px rgba(0, 0, 0, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    inset 0 3px 8px rgba(255, 255, 255, 0.55),
+    inset 0 -3px 6px rgba(180, 0, 90, 0.25);
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(3, 1fr);
@@ -104,18 +138,13 @@ header p {
   gap: 2px;
 }
 
-.die.rolling {
-  animation: shake 0.14s linear infinite;
-}
-
-@keyframes shake {
-  0%   { transform: rotate(0deg)   scale(1.00); }
-  20%  { transform: rotate(-10deg) scale(1.06); }
-  40%  { transform: rotate(10deg)  scale(0.94); }
-  60%  { transform: rotate(-6deg)  scale(1.04); }
-  80%  { transform: rotate(6deg)   scale(0.96); }
-  100% { transform: rotate(0deg)   scale(1.00); }
-}
+/* Half-size = 50px translations */
+.face-front  { transform: rotateY(0deg)    translateZ(50px); }
+.face-back   { transform: rotateY(180deg)  translateZ(50px); }
+.face-right  { transform: rotateY(90deg)   translateZ(50px); }
+.face-left   { transform: rotateY(-90deg)  translateZ(50px); }
+.face-top    { transform: rotateX(-90deg)  translateZ(50px); }
+.face-bottom { transform: rotateX(90deg)   translateZ(50px); }
 
 .pip {
   display: flex;
@@ -125,15 +154,15 @@ header p {
 
 .pip::after {
   content: '';
-  width: 65%;
-  height: 65%;
+  width: 68%;
+  height: 68%;
   border-radius: 50%;
   background: transparent;
-  transition: background 0.1s;
 }
 
 .pip.active::after {
-  background: #2d3748;
+  background: radial-gradient(circle at 35% 35%, #9b1060, #5c0038);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255,200,230,0.3);
 }
 
 .result {
@@ -145,7 +174,7 @@ header p {
 
 .result strong {
   font-size: 1.5rem;
-  color: #e53e3e;
+  color: #ff1493;
 }
 
 .card:has(.dice-row) .btn {
@@ -171,8 +200,10 @@ header p {
 }
 
 .weather-input input:focus {
-  border-color: #4299e1;
+  border-color: #ff69b4;
 }
+
+.weather-input .btn { margin: 0; }
 
 .error {
   color: #e53e3e;
@@ -183,14 +214,14 @@ header p {
 .weather-result {
   margin-top: 1.25rem;
   padding: 1.25rem 1.5rem;
-  background: linear-gradient(135deg, #ebf8ff 0%, #e6fffa 100%);
-  border: 1px solid #bee3f8;
+  background: linear-gradient(135deg, #fff0f8 0%, #ffe4f3 100%);
+  border: 1px solid #ffb3d9;
   border-radius: 0.875rem;
 }
 
 .weather-result h3 {
   font-size: 1.05rem;
-  color: #2b6cb0;
+  color: #9b0060;
   margin-bottom: 0.5rem;
 }
 
@@ -221,7 +252,16 @@ header p {
 
 /* ── Responsive ── */
 @media (max-width: 480px) {
-  .die { width: 80px; height: 80px; padding: 10px; }
+  .die-scene { width: 80px; height: 80px; }
+  .die-cube  { width: 80px; height: 80px; }
+  .face      { width: 80px; height: 80px; padding: 10px; border-radius: 10px; }
+  .face-front  { transform: rotateY(0deg)   translateZ(40px); }
+  .face-back   { transform: rotateY(180deg) translateZ(40px); }
+  .face-right  { transform: rotateY(90deg)  translateZ(40px); }
+  .face-left   { transform: rotateY(-90deg) translateZ(40px); }
+  .face-top    { transform: rotateX(-90deg) translateZ(40px); }
+  .face-bottom { transform: rotateX(90deg)  translateZ(40px); }
+  .dice-row { height: 110px; gap: 2rem; }
   .weather-input { flex-direction: column; }
   .weather-result .temp { font-size: 2rem; }
 }

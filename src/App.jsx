@@ -1,7 +1,7 @@
-import { useState, useRef } from 'react'
+import { useState } from 'react'
 import './App.css'
 
-// Pip positions (1-9) for each die value on a 3×3 grid:
+// Pip positions (1-9) for each face value on a 3×3 grid:
 //  1 2 3
 //  4 5 6
 //  7 8 9
@@ -14,13 +14,42 @@ const PIPS = {
   6: [1, 3, 4, 6, 7, 9],
 }
 
-function Die({ value, rolling }) {
+// Cube rotation to bring each face value to the front
+const FACE_ROTATION = {
+  1: 'rotateX(0deg)   rotateY(0deg)',
+  2: 'rotateX(0deg)   rotateY(-90deg)',
+  3: 'rotateX(90deg)  rotateY(0deg)',
+  4: 'rotateX(-90deg) rotateY(0deg)',
+  5: 'rotateX(0deg)   rotateY(90deg)',
+  6: 'rotateX(0deg)   rotateY(180deg)',
+}
+
+function Face({ value }) {
   const active = PIPS[value] || []
   return (
-    <div className={`die${rolling ? ' rolling' : ''}`}>
+    <>
       {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((pos) => (
         <div key={pos} className={`pip${active.includes(pos) ? ' active' : ''}`} />
       ))}
+    </>
+  )
+}
+
+function Die({ value, rolling }) {
+  return (
+    <div className="die-scene">
+      <div
+        className={`die-cube${rolling ? ' rolling' : ''}`}
+        style={rolling ? undefined : { transform: FACE_ROTATION[value] }}
+      >
+        {/* Standard dice layout: opposite faces sum to 7 */}
+        <div className="face face-front"><Face value={1} /></div>
+        <div className="face face-back"><Face value={6} /></div>
+        <div className="face face-right"><Face value={2} /></div>
+        <div className="face face-left"><Face value={5} /></div>
+        <div className="face face-top"><Face value={3} /></div>
+        <div className="face face-bottom"><Face value={4} /></div>
+      </div>
     </div>
   )
 }
@@ -29,23 +58,13 @@ function DiceSection() {
   const [values, setValues] = useState([1, 1])
   const [rolling, setRolling] = useState(false)
   const [hasRolled, setHasRolled] = useState(false)
-  const timerRef = useRef(null)
 
   function roll() {
     if (rolling) return
+    setValues([rnd(), rnd()])
     setRolling(true)
     setHasRolled(true)
-    const final = [rnd(), rnd()]
-
-    timerRef.current = setInterval(() => {
-      setValues([rnd(), rnd()])
-    }, 80)
-
-    setTimeout(() => {
-      clearInterval(timerRef.current)
-      setValues(final)
-      setRolling(false)
-    }, 1400)
+    setTimeout(() => setRolling(false), 1500)
   }
 
   return (
@@ -114,12 +133,9 @@ function WeatherSection() {
 
       {data && (
         <div className="weather-result">
-          <h3>
-            {data.city}, {data.country}
-          </h3>
+          <h3>{data.city}, {data.country}</h3>
           <p className="temp">
-            {data.temp_c}°C{' '}
-            <span>/ {data.temp_f}°F</span>
+            {data.temp_c}°C <span>/ {data.temp_f}°F</span>
           </p>
           <p className="desc">{data.description}</p>
           <p className="feels">Feels like {data.feels_like_c}°C</p>
