@@ -86,14 +86,28 @@ header p {
   gap: 3rem;
   justify-content: center;
   align-items: center;
-  height: 130px;
+  /* tall enough to show the top face above the cube */
+  height: 160px;
   margin-bottom: 1.75rem;
 }
 
+/* Perspective container — sized generously so the tilted cube never clips */
 .die-scene {
+  width: 120px;
+  height: 140px;
+  perspective: 700px;
+  perspective-origin: 50% 40%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Fixed viewing angle: tilt so top and right faces are always visible */
+.die-tilt {
   width: 100px;
   height: 100px;
-  perspective: 600px;
+  transform-style: preserve-3d;
+  transform: rotateX(-22deg) rotateY(28deg);
 }
 
 .die-cube {
@@ -101,9 +115,8 @@ header p {
   height: 100px;
   position: relative;
   transform-style: preserve-3d;
-  /* default: show face 1 */
   transform: rotateX(0deg) rotateY(0deg);
-  transition: transform 0.55s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  transition: transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
 .die-cube.rolling {
@@ -120,17 +133,12 @@ header p {
   100% { transform: rotateX(360deg) rotateY(360deg) rotateZ(0deg);   }
 }
 
-/* Each face is an absolute 100×100 square, rotated/translated to form the cube */
+/* Shared face base — all faces are 100×100 positioned to form the cube */
 .face {
   position: absolute;
   width: 100px;
   height: 100px;
-  background: linear-gradient(145deg, #ffd6eb 0%, #ff85c2 50%, #ff3da5 100%);
-  border: 2px solid #d6006e;
-  border-radius: 14px;
-  box-shadow:
-    inset 0 3px 8px rgba(255, 255, 255, 0.55),
-    inset 0 -3px 6px rgba(180, 0, 90, 0.25);
+  border-radius: 12px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(3, 1fr);
@@ -138,13 +146,52 @@ header p {
   gap: 2px;
 }
 
-/* Half-size = 50px translations */
-.face-front  { transform: rotateY(0deg)    translateZ(50px); }
-.face-back   { transform: rotateY(180deg)  translateZ(50px); }
-.face-right  { transform: rotateY(90deg)   translateZ(50px); }
-.face-left   { transform: rotateY(-90deg)  translateZ(50px); }
-.face-top    { transform: rotateX(-90deg)  translateZ(50px); }
-.face-bottom { transform: rotateX(90deg)   translateZ(50px); }
+/* Front face — user-specified soft pink, subtle inner highlight */
+.face-front {
+  background: #f9a8d4;
+  border: 1.5px solid #db2777;
+  box-shadow:
+    inset 0 2px 6px rgba(255, 255, 255, 0.6),
+    inset 0 -2px 4px rgba(157, 23, 77, 0.15);
+  transform: rotateY(0deg) translateZ(50px);
+}
+
+/* Top face — lighter, simulates light hitting from above */
+.face-top {
+  background: #fce7f3;
+  border: 1.5px solid #f9a8d4;
+  box-shadow:
+    inset 0 1px 4px rgba(255, 255, 255, 0.8),
+    inset 0 -1px 3px rgba(219, 39, 119, 0.1);
+  transform: rotateX(-90deg) translateZ(50px);
+}
+
+/* Right face — darker, in shadow */
+.face-right {
+  background: #f472b6;
+  border: 1.5px solid #be185d;
+  box-shadow:
+    inset 0 2px 4px rgba(255, 255, 255, 0.25),
+    inset 0 -2px 6px rgba(100, 0, 50, 0.25);
+  transform: rotateY(90deg) translateZ(50px);
+}
+
+/* Remaining faces use neutral tones — rarely visible from our viewing angle */
+.face-back {
+  background: #f9a8d4;
+  border: 1.5px solid #db2777;
+  transform: rotateY(180deg) translateZ(50px);
+}
+.face-left {
+  background: #fce7f3;
+  border: 1.5px solid #f9a8d4;
+  transform: rotateY(-90deg) translateZ(50px);
+}
+.face-bottom {
+  background: #f472b6;
+  border: 1.5px solid #be185d;
+  transform: rotateX(90deg) translateZ(50px);
+}
 
 .pip {
   display: flex;
@@ -154,15 +201,18 @@ header p {
 
 .pip::after {
   content: '';
-  width: 68%;
-  height: 68%;
+  width: 66%;
+  height: 66%;
   border-radius: 50%;
   background: transparent;
 }
 
+/* Deep rose pips with a subtle specular highlight */
 .pip.active::after {
-  background: radial-gradient(circle at 35% 35%, #9b1060, #5c0038);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255,200,230,0.3);
+  background: radial-gradient(circle at 33% 33%, #c2185b, #9d174d);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.35),
+    inset 0 1px 1px rgba(255, 220, 235, 0.25);
 }
 
 .result {
@@ -174,7 +224,7 @@ header p {
 
 .result strong {
   font-size: 1.5rem;
-  color: #ff1493;
+  color: #be185d;
 }
 
 .card:has(.dice-row) .btn {
@@ -261,7 +311,9 @@ header p {
 
 /* ── Responsive ── */
 @media (max-width: 480px) {
-  .die-scene { width: 80px; height: 80px; }
+  .dice-row  { height: 130px; gap: 1.5rem; }
+  .die-scene { width: 96px; height: 112px; }
+  .die-tilt  { width: 80px; height: 80px; }
   .die-cube  { width: 80px; height: 80px; }
   .face      { width: 80px; height: 80px; padding: 10px; border-radius: 10px; }
   .face-front  { transform: rotateY(0deg)   translateZ(40px); }
@@ -270,7 +322,6 @@ header p {
   .face-left   { transform: rotateY(-90deg) translateZ(40px); }
   .face-top    { transform: rotateX(-90deg) translateZ(40px); }
   .face-bottom { transform: rotateX(90deg)  translateZ(40px); }
-  .dice-row { height: 110px; gap: 2rem; }
   .weather-input { flex-direction: column; }
   .weather-result .temp { font-size: 2rem; }
 }

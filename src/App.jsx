@@ -38,17 +38,20 @@ function Face({ value }) {
 function Die({ value, rolling }) {
   return (
     <div className="die-scene">
-      <div
-        className={`die-cube${rolling ? ' rolling' : ''}`}
-        style={rolling ? undefined : { transform: FACE_ROTATION[value] }}
-      >
-        {/* Standard dice layout: opposite faces sum to 7 */}
-        <div className="face face-front"><Face value={1} /></div>
-        <div className="face face-back"><Face value={6} /></div>
-        <div className="face face-right"><Face value={2} /></div>
-        <div className="face face-left"><Face value={5} /></div>
-        <div className="face face-top"><Face value={3} /></div>
-        <div className="face face-bottom"><Face value={4} /></div>
+      {/* die-tilt holds a fixed corner angle so top + right faces stay visible */}
+      <div className="die-tilt">
+        <div
+          className={`die-cube${rolling ? ' rolling' : ''}`}
+          style={rolling ? undefined : { transform: FACE_ROTATION[value] }}
+        >
+          {/* Standard dice layout: opposite faces sum to 7 */}
+          <div className="face face-front"><Face value={1} /></div>
+          <div className="face face-back"><Face value={6} /></div>
+          <div className="face face-right"><Face value={2} /></div>
+          <div className="face face-left"><Face value={5} /></div>
+          <div className="face face-top"><Face value={3} /></div>
+          <div className="face face-bottom"><Face value={4} /></div>
+        </div>
       </div>
     </div>
   )
